@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>嘉豐 · 我做嘅嘢</title>
+<meta name="description" content="嘉豐的作品集：港式 MBTI、PDF 閱讀器、Sono、賽博龐克 3D 小遊戲，同一個會操控 Jellyfin 嘅 AI 管家。">
+<meta name="theme-color" content="#0a0b0e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a0b0e'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='%235ef2c0' font-family='sans-serif'>嘉</text></svg>">
+<style>
+  :root{
+    --bg:#0a0b0e; --fg:#f2f5f9; --dim:#78828f; --line:#1b1f26; --accent:#5ef2c0;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,"PingFang HK","Noto Sans HK","Noto Sans TC",system-ui,sans-serif;
+    font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  #gl{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.85}
+  .wrap{position:relative; z-index:1}
+
+  /* ---------- 每一屏一件 ---------- */
+  section{min-height:100svh; display:flex; flex-direction:column; justify-content:center;
+          padding:clamp(28px,7vw,80px); padding-bottom:clamp(48px,12vw,120px); max-width:1080px; margin:0 auto}
+  .kicker{font-size:.78rem; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); margin:0 0 22px}
+  h1{font-size:clamp(3.4rem,17vw,9rem); line-height:.92; letter-spacing:-.045em; margin:0 0 26px; font-weight:800}
+  h1 small{display:block; font-size:clamp(.95rem,3.4vw,1.15rem); letter-spacing:0; font-weight:400; color:var(--dim); margin-top:26px}
+  .lead{font-size:clamp(1.15rem,4.6vw,1.6rem); color:#c9d2dd; max-width:34ch; margin:0}
+  .cue{margin-top:auto; padding-top:56px; color:var(--dim); font-size:.85rem; display:flex; align-items:center; gap:10px}
+  .cue span{width:22px;height:1px;background:var(--dim);display:inline-block}
+
+  /* ---------- 作品 ---------- */
+  .works{list-style:none; margin:0; padding:0}
+  .works li{border-top:1px solid var(--line)}
+  .works li:last-child{border-bottom:1px solid var(--line)}
+  .work{display:block; padding:26px 0; transition:transform .25s ease, opacity .25s}
+  .work:active{transform:scale(.99)}
+  .work h2{font-size:clamp(1.7rem,7.6vw,3.3rem); line-height:1.02; letter-spacing:-.03em; margin:0 0 8px; font-weight:700}
+  .work .meta{font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin:0 0 10px}
+  .work p{margin:0; color:#aab4c0; font-size:.98rem; max-width:56ch}
+  .work .go{display:inline-block; margin-top:12px; color:var(--accent); font-size:.95rem}
+  @media (hover:hover){
+    .work:hover{transform:translateX(6px)}
+    .work:hover h2{color:var(--accent)}
+  }
+
+  /* ---------- 系統 ---------- */
+  .sys{background:#0d0f13; border:1px solid var(--line); border-radius:22px; padding:clamp(22px,5vw,36px); margin-top:8px}
+  .sys h2{font-size:clamp(1.5rem,6.4vw,2.4rem); margin:0 0 14px; letter-spacing:-.025em}
+  .sys p{color:#aab4c0; margin:0 0 18px}
+  .sys ul{margin:0; padding-left:20px; color:#c9d2dd}
+  .sys li{margin-bottom:9px}
+  .pill{display:inline-block; font-size:.76rem; letter-spacing:.08em; padding:4px 10px; border-radius:999px;
+        border:1px solid #232833; color:var(--dim); margin:0 6px 6px 0}
+
+  /* ---------- 關於 ---------- */
+  .about p{font-size:clamp(1.15rem,4.4vw,1.45rem); color:#c9d2dd; max-width:30ch; margin:0 0 26px}
+  .about .row{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:34px}
+  .btn{display:inline-flex; align-items:center; gap:8px; padding:14px 20px; border-radius:14px;
+       border:1px solid #262c36; font-weight:600; font-size:1rem}
+  .btn.primary{background:var(--accent); color:#06231b; border-color:transparent}
+  footer{padding:0 clamp(28px,7vw,80px) 46px; max-width:1080px; margin:0 auto; color:var(--dim); font-size:.82rem;
+         display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div class="wrap">
+
+  <section id="top">
+    <p class="kicker">作品集</p>
+    <h1>嘉豐<small>整 app、整小遊戲，也用 AI 打點一個 NAS。</small></h1>
+    <p class="lead">以下每樣都係我自己做、自己用嘅。</p>
+    <div class="cue"><span></span>向下捲</div>
+  </section>
+
+  <section id="works">
+    <p class="kicker">作品</p>
+    <ul class="works">
+      <li><a class="work" href="https://fung2222.github.io/hk-mbti/">
+        <p class="meta">PWA · Android</p>
+        <h2>港式 MBTI</h2>
+        <p>廣東話／港式情境嘅 16 型人格測試。分享卡、離線、獨立檔案。</p>
+        <span class="go">fung2222.github.io/hk-mbti →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/pdf-zoom/">
+        <p class="meta">PWA · 工具</p>
+        <h2>快圖 PDF 閱讀器</h2>
+        <p>為大型 PDF、地盤圖則同掃描圖而設：視窗級放大，最高約 3000%。</p>
+        <span class="go">fung2222.github.io/pdf-zoom →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/sono/">
+        <p class="meta">網站</p>
+        <h2>Sono</h2>
+        <p>桌布、工具、小遊戲一頁收齊嘅站。</p>
+        <span class="go">fung2222.github.io/sono →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/cyber-arcade/">
+        <p class="meta">Three.js · 小遊戲</p>
+        <h2>電玩次元 Game Dimension</h2>
+        <p>賽博龐克 3D 小遊戲系列嘅大廳，手機優先。</p>
+        <span class="go">fung2222.github.io/cyber-arcade →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/neon-swarm/">
+        <p class="meta">Three.js · 小遊戲</p>
+        <h2>失控飛碟 ROGUE UFO</h2>
+        <p>你係一部脫離實驗室嘅飛碟，一路被軍隊追。</p>
+        <span class="go">fung2222.github.io/neon-swarm →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/uap-investigation/v2/">
+        <p class="meta">靜態網站 · 資料庫</p>
+        <h2>UAP 機密資料庫</h2>
+        <p>政府公開文件、國會紀錄同研究分析，繁體中文優先。</p>
+        <span class="go">fung2222.github.io/uap-investigation →</span>
+      </a></li>
+
+      <li><a class="work" href="https://fung2222.github.io/project-x/">
+        <p class="meta">系統 · 美股</p>
+        <h2>Project X</h2>
+        <p>美股學習、模擬組合與風控系統。</p>
+        <span class="go">fung2222.github.io/project-x →</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section id="system">
+    <p class="kicker">這一部最有意思</p>
+    <div class="sys">
+      <h2>會操控 Jellyfin 嘅 AI 管家</h2>
+      <p>一台自己屋企 NAS 上面嘅 AI agent，我用廣東話叫佢做嘢，佢真係會落手：</p>
+      <ul>
+        <li>講一句「呢套片冇字幕」，佢就會搵片、對版本、落字幕、轉繁體、清簡體字。</li>
+        <li>自己掃新片、排定時間（每日、每星期）、出字幕進度表。</li>
+        <li>看懂畫面：讀圖、讀試卷、讀掃描文件，再幫我重建成可編輯檔案。</li>
+        <li>會自己修自己：上一次失敗嘅任務會記住，第二日補做。</li>
+      </ul>
+      <p style="margin-top:18px">
+        <span class="pill">Jellyfin</span><span class="pill">Radarr / Sonarr</span><span class="pill">Whisper</span>
+        <span class="pill">LLM</span><span class="pill">cron</span>
+      </p>
+      <p style="margin:0;color:var(--dim);font-size:.9rem">私人系統，不對外開放。</p>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <p class="kicker">關於</p>
+    <p>本業做電力工程：放線、穿線、接線、線槽。工餘整自己用嘅 app。</p>
+    <div class="row">
+      <a class="btn primary" href="https://github.com/fung2222">GitHub</a>
+      <a class="btn" href="https://fung2222.github.io/hk-mbti/">港式 MBTI</a>
+      <a class="btn" href="https://fung2222.github.io/pdf-zoom/">PDF 閱讀器</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 嘉豐</span>
+    <span>自己整 · 自己用</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true });
+  if (!gl) return;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const vs = `attribute vec3 p; attribute float a; uniform mat4 u; varying float v;
+    void main(){ v = a; gl_Position = u * vec4(p, 1.0); gl_PointSize = 3.0; }`;
+  const fs = `precision mediump float; varying float v;
+    void main(){ gl_FragColor = vec4(0.37, 0.95, 0.75, v); }`;
+
+  function sh(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  // 二十面體線框
+  const t = (1 + Math.sqrt(5)) / 2;
+  let v = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
+  v = v.map(([x,y,z]) => { const l = Math.hypot(x,y,z); return [x/l,y/l,z/l]; });
+  const edges = [];
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
+    if (Math.hypot(v[i][0]-v[j][0], v[i][1]-v[j][1], v[i][2]-v[j][2]) < 1.06) edges.push([i, j]);
+  }
+  const lineData = [];
+  edges.forEach(([i, j]) => { lineData.push(...v[i], 0.5, ...v[j], 0.5); });
+
+  // 星點
+  const N = 220, starData = [];
+  for (let i = 0; i < N; i++) {
+    const r = 2.6 + Math.random() * 2.6, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    starData.push(r*Math.sin(ph)*Math.cos(th), r*Math.sin(ph)*Math.sin(th), r*Math.cos(ph), 0.2 + Math.random()*0.4);
+  }
+  const all = new Float32Array(lineData.concat(starData));
+  const lineCount = lineData.length / 4;
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
+  const lp = gl.getAttribLocation(prog, 'p'), la = gl.getAttribLocation(prog, 'a');
+  const stride = 16;
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 1, gl.FLOAT, false, stride, 12);
+  const uLoc = gl.getUniformLocation(prog, 'u');
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+  const mul = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      o[c * 4 + r] = s;
+    }
+    return o;
+  };
+  const rotY = (a) => { const c = Math.cos(a), s = Math.sin(a);
+    return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
+  const rotX = (a) => { const c = Math.cos(a), s = Math.sin(a);
+    return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); };
+  const persp = (asp) => {
+    const fovy = 0.85, f = 1 / Math.tan(fovy / 2), near = 0.1, far = 60;
+    return new Float32Array([
+      f / asp, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) / (near - far), -1,
+      0, 0, (2 * far * near) / (near - far), 0,
+    ]);
+  };
+  const transZ = (z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1]);
+
+  function mat4(rot) {
+    const model = mul(transZ(-5.3), mul(rotX(rot * 0.42), rotY(rot)));
+    return mul(persp(canvas.width / canvas.height), model);
+  }
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  let t0 = performance.now(), raf = 0, vis = true;
+  function frame(now) {
+    const rot = (reduce ? 0.6 : (now - t0) / 9000) + scrollY * 0.0008;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniformMatrix4fv(uLoc, false, mat4(rot));
+    gl.drawArrays(gl.LINES, 0, lineCount);
+    gl.drawArrays(gl.POINTS, lineCount, N);
+    if (!reduce && vis) raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+
+  let scrollY = 0;
+  addEventListener('scroll', () => { scrollY = scrollY * 0.6 + (window.scrollY || 0) * 0.4; }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    vis = !document.hidden;
+    if (vis && !reduce) { t0 = performance.now() - 0; raf = requestAnimationFrame(frame); }
+    else cancelAnimationFrame(raf);
+  });
+})();
+</script>
+</body>
+</html>
