@@ -1,9 +1,10 @@
 # 作品集 / Portfolio
 
-嘉豐嘅個人作品集，單一 `index.html`、零依賴（3D 背景用原生 WebGL 手寫，唔使 Three.js）。
+嘉豐嘅作品集 — 兩個版本：
+
+- `index.html` — **控制台（一頁睇齊）**：8 張卡 2×4（手機）／4×2（桌面），無需捲動；CSS 3D 透視（拖動可轉）、地板格線、LIVE／PRIVATE 狀態
+- `scroll.html` — 舊版長卷作品集（WebGL 粒子海洋背景）
 
 Live: https://fung2222.github.io/portfolio/
 
-- 每屏一件、大字、深色、單一 accent 色
-- 3D：二十面體線框 + 星點（`prefers-reduced-motion` 會停動畫）
-- 想改內容：只需要改 `index.html` 入面 `.works` 嘅 `<li>` 區塊
+兩版都係單一檔案、零依賴（冇 Three.js、冇 CDN）。
