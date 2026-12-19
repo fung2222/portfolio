@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>嘉豐 · 控制台 CYBERPUNK</title>
-<meta name="description" content="嘉豐的作品控制台：賽博朋克 3D 卡片。">
-<meta name="theme-color" content="#05060a">
+<title>嘉豐 · 艦橋 BRIDGE</title>
+<meta name="description" content="嘉豐的作品：太空船艦橋控制台（3D）。">
+<meta name="theme-color" content="#03050a">
 <style>
-  :root{ --fg:#eaf6ff; --dim:#6f7d92; --cyan:#22e6ff; --magenta:#ff2fb0; --violet:#8b5cff; }
+  :root{ --fg:#e9f4ff; --dim:#6d7f95; --cyan:#25d7ff; --amber:#ffb44a; --green:#4dffa6; }
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;overflow:hidden;background:#05060a}
+  html,body{height:100%;margin:0;overflow:hidden;background:#03050a}
   body{
     color:var(--fg); font:16px/1.4 -apple-system,"PingFang HK","Noto Sans HK","Noto Sans TC",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
@@ -17,52 +17,51 @@
   }
   #scene{position:fixed; inset:0; width:100%; height:100%; display:block}
 
-  /* 掃描線 + 暗角（純 CSS overlay） */
-  .fx{
+  /* 玻璃罩反光 + 邊緣暗角 */
+  .glass{
     position:fixed; inset:0; pointer-events:none; z-index:1;
     background:
-      repeating-linear-gradient(to bottom, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px),
-      radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(0,0,0,0.55) 100%);
-    mix-blend-mode:multiply;
+      radial-gradient(120% 80% at 50% 40%, transparent 52%, rgba(0,0,0,.62) 100%),
+      linear-gradient(115deg, rgba(120,200,255,.055) 0%, transparent 32%, transparent 68%, rgba(120,200,255,.04) 100%);
   }
-  .fx::after{
-    content:""; position:absolute; inset:0;
-    background:radial-gradient(80% 55% at 50% 100%, rgba(255,47,176,0.12), transparent 70%);
-    mix-blend-mode:screen;
+  .scan{
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.5;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
   }
 
   .hud{
     position:fixed; left:0; right:0; padding:0 16px; display:flex; align-items:center; justify-content:space-between;
     pointer-events:none; z-index:2; font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
-    font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim);
+    font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim);
   }
   .hud.top{ top:max(12px,env(safe-area-inset-top)); }
   .hud.bot{ bottom:max(12px,env(safe-area-inset-bottom)); }
   .hud .who{
-    color:var(--fg); font-weight:700; font-size:14px; letter-spacing:.02em; text-transform:none;
+    color:var(--fg); font-weight:700; font-size:14px; letter-spacing:.04em; text-transform:none;
     font-family:-apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif;
-    text-shadow:0 0 12px rgba(34,230,255,.55);
+    text-shadow:0 0 14px rgba(37,215,255,.5);
   }
-  .hud .who i{ font-style:normal; color:var(--cyan); font-weight:500; font-size:.78em; letter-spacing:.16em; text-transform:uppercase;
-    font-family:ui-monospace,Menlo,monospace }
-  .hud .meta{ display:flex; gap:8px; align-items:center; color:var(--cyan) }
-  .dot{width:5px;height:5px;border-radius:50%;background:var(--magenta);box-shadow:0 0 10px var(--magenta)}
-  .hud.bot span:last-child{ color:var(--magenta) }
+  .hud .who i{ font-style:normal; color:var(--amber); font-weight:500; font-size:.72em; letter-spacing:.2em;
+    text-transform:uppercase; font-family:ui-monospace,Menlo,monospace }
+  .hud .meta{ display:flex; gap:9px; align-items:center; color:var(--cyan) }
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .hud.bot .l{ color:var(--dim) } .hud.bot .r{ color:var(--amber) }
   #fallback{position:fixed; inset:0; display:none; padding:24px; overflow:auto; z-index:3}
   #fallback a{display:block; padding:14px 0; border-bottom:1px solid #1c222b; color:var(--fg); text-decoration:none}
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div class="fx" aria-hidden="true"></div>
+<div class="glass" aria-hidden="true"></div>
+<div class="scan" aria-hidden="true"></div>
 
 <div class="hud top">
-  <div class="who">嘉豐 <i>/ 控制台</i></div>
+  <div class="who">嘉豐 <i>/ 艦橋</i></div>
   <div class="meta"><span id="clock">--:--</span><span class="dot"></span><span>08 NODES</span></div>
 </div>
 <div class="hud bot">
-  <span>DRAG · TAP TO OPEN</span>
-  <span>CYBERPUNK</span>
+  <span class="l">拖動 ＝ 望四周 · 點面板開</span>
+  <span class="r">SYS ONLINE</span>
 </div>
 
 <div id="fallback"></div>
@@ -70,17 +69,17 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 
-const CYAN = '#22e6ff', MAGENTA = '#ff2fb0', VIOLET = '#8b5cff';
+const CYAN = '#25d7ff', AMBER = '#ffb44a', GREEN = '#4dffa6';
 
-const CARDS = [
-  { n:'01', st:'LIVE', tag:'PWA · ANDROID', title:'港式 MBTI', desc:'廣東話 16 型人格測試', href:'https://fung2222.github.io/hk-mbti/' },
-  { n:'02', st:'LIVE', tag:'PWA · 工具', title:'快圖 PDF', desc:'圖則放大閱讀，最高 3000%', href:'https://fung2222.github.io/pdf-zoom/' },
-  { n:'03', st:'LIVE', tag:'網站', title:'Sono', desc:'桌布、工具、小遊戲', href:'https://fung2222.github.io/sono/' },
-  { n:'04', st:'LIVE', tag:'THREE.JS', title:'電玩次元', desc:'賽博龐克 3D 小遊戲大廳', href:'https://fung2222.github.io/cyber-arcade/' },
-  { n:'05', st:'LIVE', tag:'THREE.JS', title:'失控飛碟', desc:'ROGUE UFO，手機試玩', href:'https://fung2222.github.io/neon-swarm/' },
-  { n:'06', st:'LIVE', tag:'資料庫', title:'UAP 資料庫', desc:'政府文件 · 國會紀錄', href:'https://fung2222.github.io/uap-investigation/v2/' },
-  { n:'07', st:'LIVE', tag:'系統', title:'Project X', desc:'美股學習、模擬與風控', href:'https://fung2222.github.io/project-x/' },
-  { n:'08', st:'PRIVATE', tag:'私人 · AI', title:'AI 管家', desc:'操控 Jellyfin、搵字幕', href:null, priv:true },
+const NODES = [
+  { n:'01', st:'LINKED', tag:'PWA · ANDROID', title:'港式 MBTI', desc:'廣東話 16 型人格測試', href:'https://fung2222.github.io/hk-mbti/' },
+  { n:'02', st:'LINKED', tag:'PWA · 工具', title:'快圖 PDF', desc:'圖則放大閱讀，最高 3000%', href:'https://fung2222.github.io/pdf-zoom/' },
+  { n:'03', st:'LINKED', tag:'網站', title:'Sono', desc:'桌布、工具、小遊戲', href:'https://fung2222.github.io/sono/' },
+  { n:'04', st:'LINKED', tag:'THREE.JS', title:'電玩次元', desc:'賽博龐克 3D 小遊戲大廳', href:'https://fung2222.github.io/cyber-arcade/' },
+  { n:'05', st:'LINKED', tag:'THREE.JS', title:'失控飛碟', desc:'ROGUE UFO，手機試玩', href:'https://fung2222.github.io/neon-swarm/' },
+  { n:'06', st:'LINKED', tag:'資料庫', title:'UAP 資料庫', desc:'政府文件 · 國會紀錄', href:'https://fung2222.github.io/uap-investigation/v2/' },
+  { n:'07', st:'LINKED', tag:'系統', title:'Project X', desc:'美股學習、模擬與風控', href:'https://fung2222.github.io/project-x/' },
+  { n:'08', st:'LOCKED', tag:'私人 · AI', title:'AI 管家', desc:'操控 Jellyfin、搵字幕', href:null, locked:true },
 ];
 
 /* 時鐘 */
@@ -96,68 +95,37 @@ try {
 } catch (e) {
   const fb = document.getElementById('fallback');
   fb.style.display = 'block';
-  fb.innerHTML = CARDS.map(c => c.href
-    ? `<a href="${c.href}"><b>${c.title}</b><br><span style="color:#6f7d92">${c.desc}</span></a>`
-    : `<div style="padding:14px 0"><b>${c.title}</b><br><span style="color:#6f7d92">${c.desc}</span></div>`).join('');
+  fb.innerHTML = NODES.map(c => c.href
+    ? `<a href="${c.href}"><b>${c.title}</b><br><span style="color:#6d7f95">${c.desc}</span></a>`
+    : `<div style="padding:14px 0"><b>${c.title}</b><br><span style="color:#6d7f95">${c.desc}</span></div>`).join('');
   throw e;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.1;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05060a);
-scene.fog = new THREE.Fog(0x05060a, 10, 26);
+scene.background = new THREE.Color(0x03050a);
+scene.fog = new THREE.FogExp2(0x03050a, 0.011);
 
-const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 120);
-camera.position.set(0, 0.4, 6);
-camera.lookAt(0, 0, 0);
+const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 400);
+scene.add(camera);                     // 艦橋結構做 camera 子物件，跟鏡頭郁
 
-/* 燈：青主光 + 洋紅補光，做出 cyberpunk 雙色邊 */
-scene.add(new THREE.AmbientLight(0x2a3a6b, 0.55));
-const keyCyan = new THREE.DirectionalLight(0x39e0ff, 1.7);
-keyCyan.position.set(-3.2, 2.4, 4.2);
-scene.add(keyCyan);
-const keyMagenta = new THREE.DirectionalLight(0xff36a8, 1.35);
-keyMagenta.position.set(3.4, -1.2, 3.2);
-scene.add(keyMagenta);
-const back = new THREE.DirectionalLight(0x8b5cff, 0.9);
-back.position.set(0, 1.5, -5);
-scene.add(back);
+/* ---------- 燈 ---------- */
+scene.add(new THREE.AmbientLight(0x24365e, 0.85));
+const sun = new THREE.DirectionalLight(0x9fd8ff, 1.15);
+sun.position.set(-6, 5, -9);
+scene.add(sun);
+const consoleLight = new THREE.PointLight(0x25d7ff, 2.2, 9, 2);
+consoleLight.position.set(-1.4, -0.4, -2.2);
+camera.add(consoleLight);
+const consoleLight2 = new THREE.PointLight(0xffb44a, 1.1, 8, 2);
+consoleLight2.position.set(1.6, -0.6, -2.0);
+camera.add(consoleLight2);
 
-/* ---------- 地板：霓虹透視網格 ---------- */
-const floorMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false,
-  uniforms: {
-    uCyan: { value: new THREE.Color(0x22e6ff) },
-    uMagenta: { value: new THREE.Color(0xff2fb0) },
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `
-    varying vec2 vUv; uniform vec3 uCyan; uniform vec3 uMagenta;
-    float gridLine(float v){
-      float g = abs(fract(v - 0.5) - 0.5) / fwidth(v);
-      return 1.0 - smoothstep(0.0, 1.6, g);
-    }
-    void main(){
-      vec2 g = vUv * vec2(16.0, 18.0);
-      float l = max(gridLine(g.x), gridLine(g.y));
-      float fade = smoothstep(0.02, 0.42, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-      vec3 col = mix(uMagenta, uCyan, smoothstep(0.25, 0.85, vUv.y));
-      float a = l * fade * 0.85;
-      gl_FragColor = vec4(col * a, a);
-    }`
-});
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorMat);
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -2.5;
-scene.add(floor);
-
-/* 地平線光暈（additive plane） */
-function radialTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)') {
+/* ---------- 星星 + 星雲 + 遠處行星 ---------- */
+function radialTexture(inner, outer) {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
   const g = x.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
@@ -165,15 +133,50 @@ function radialTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,
   x.fillStyle = g; x.fillRect(0, 0, S, S);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const horizon = new THREE.Mesh(
-  new THREE.PlaneGeometry(26, 6),
-  new THREE.MeshBasicMaterial({ map: radialTexture('rgba(139,92,255,0.55)', 'rgba(139,92,255,0)'),
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
-);
-horizon.position.set(0, 0.4, -9.5);
-scene.add(horizon);
 
-/* ---------- 卡面 texture（cyberpunk 版） ---------- */
+const SN = 2600, sPos = new Float32Array(SN * 3), sCol = new Float32Array(SN * 3);
+const tmpCol = new THREE.Color();
+for (let i = 0; i < SN; i++) {
+  const r = 40 + Math.random() * 90;
+  const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+  sPos[i*3]   = r * Math.sin(ph) * Math.cos(th);
+  sPos[i*3+1] = r * Math.cos(ph);
+  sPos[i*3+2] = r * Math.sin(ph) * Math.sin(th);
+  const t = Math.random();
+  tmpCol.setHSL(0.55 + Math.random() * 0.12, 0.25 + Math.random() * 0.5, 0.6 + t * 0.35);
+  sCol[i*3] = tmpCol.r; sCol[i*3+1] = tmpCol.g; sCol[i*3+2] = tmpCol.b;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+const starMat = new THREE.PointsMaterial({
+  size: 1.9, sizeAttenuation: false, vertexColors: true, transparent: true,
+  opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+scene.add(new THREE.Points(starGeo, starMat));
+
+/* 星雲 */
+[[-38, 16, -90, 60, 'rgba(70,110,255,0.30)'], [34, -14, -100, 70, 'rgba(255,90,190,0.22)']].forEach(([x, y, z, s, col]) => {
+  const neb = new THREE.Mesh(new THREE.PlaneGeometry(s, s),
+    new THREE.MeshBasicMaterial({ map: radialTexture(col, 'rgba(0,0,0,0)'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  neb.position.set(x, y, z);
+  scene.add(neb);
+});
+
+/* 遠處行星 */
+const planet = new THREE.Mesh(
+  new THREE.SphereGeometry(22, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0x1d2f4d, roughness: 0.9, metalness: 0.05, emissive: 0x0a1526, emissiveIntensity: 1 })
+);
+planet.position.set(46, 24, -120);
+scene.add(planet);
+const planetGlow = new THREE.Mesh(new THREE.PlaneGeometry(120, 120),
+  new THREE.MeshBasicMaterial({ map: radialTexture('rgba(90,170,255,0.35)', 'rgba(0,0,0,0)'),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+planetGlow.position.set(46, 24, -125);
+scene.add(planetGlow);
+
+/* ---------- 面板 texture ---------- */
 function rrect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -184,87 +187,84 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function makeCardTexture(card) {
+function makePanelTexture(node) {
   const W = 720, H = 450;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const neon = card.priv ? MAGENTA : CYAN;
+  const accent = node.locked ? AMBER : CYAN;
 
-  // 底：深黑藍 + 角落霓虹漏光
-  x.fillStyle = '#070a11'; x.fillRect(0, 0, W, H);
-  let g = x.createRadialGradient(0, 0, 0, 0, 0, W * 0.9);
-  g.addColorStop(0, card.priv ? 'rgba(255,47,176,0.20)' : 'rgba(34,230,255,0.18)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  g = x.createRadialGradient(W, H, 0, W, H, W * 0.85);
-  g.addColorStop(0, 'rgba(139,92,255,0.22)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // 底
+  const bg = x.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a1a26'); bg.addColorStop(0.55, '#06121c'); bg.addColorStop(1, '#040b12');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
 
-  // 掃描線（卡內）
-  x.fillStyle = 'rgba(0,0,0,0.16)';
-  for (let y = 0; y < H; y += 4) x.fillRect(0, y, W, 1.4);
+  // 頂部霓虹條
+  const top = x.createLinearGradient(0, 0, W, 0);
+  top.addColorStop(0, 'rgba(0,0,0,0)'); top.addColorStop(0.5, accent); top.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = top; x.fillRect(0, 0, W, 3);
 
-  // 霓虹邊框 + 外發光
-  x.shadowColor = neon; x.shadowBlur = 26;
-  x.strokeStyle = neon; x.lineWidth = 4;
-  rrect(x, 10, 10, W - 20, H - 20, 26); x.stroke();
-  x.shadowBlur = 0;
-  x.strokeStyle = 'rgba(255,255,255,0.10)'; x.lineWidth = 1.2;
-  rrect(x, 17, 17, W - 34, H - 34, 20); x.stroke();
+  // 掃描線
+  x.fillStyle = 'rgba(255,255,255,0.022)';
+  for (let y = 0; y < H; y += 5) x.fillRect(0, y, W, 2);
 
-  // 角括號
-  x.strokeStyle = neon; x.lineWidth = 3; x.shadowColor = neon; x.shadowBlur = 12;
-  const L = 44;
-  [[26, 26, 1, 1], [W - 26, 26, -1, 1], [26, H - 26, 1, -1], [W - 26, H - 26, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+  // 邊框 + 發光
+  x.shadowColor = accent; x.shadowBlur = 18;
+  x.strokeStyle = accent; x.lineWidth = 3.5; x.globalAlpha = 0.9;
+  rrect(x, 9, 9, W - 18, H - 18, 22); x.stroke();
+  x.shadowBlur = 0; x.globalAlpha = 1;
+  x.strokeStyle = 'rgba(255,255,255,0.07)'; x.lineWidth = 1;
+  rrect(x, 16, 16, W - 32, H - 32, 16); x.stroke();
+
+  // 角標（儀錶角）
+  const L = 30;
+  x.strokeStyle = AMBER; x.lineWidth = 2.4;
+  [[24, 24, 1, 1], [W - 24, 24, -1, 1], [24, H - 24, 1, -1], [W - 24, H - 24, -1, -1]].forEach(([cx, cy, sx, sy]) => {
     x.beginPath(); x.moveTo(cx + sx * L, cy); x.lineTo(cx, cy); x.lineTo(cx, cy + sy * L); x.stroke();
   });
-  x.shadowBlur = 0;
 
-  // 大編號（霓虹描邊）
-  x.font = '800 168px ui-monospace,Menlo,monospace';
+  // 左上：頻道標
+  x.font = '600 19px ui-monospace,Menlo,monospace';
+  x.fillStyle = 'rgba(255,180,74,0.85)';
+  x.fillText('CH-' + node.n, 40, 52);
+
+  // 大編號水印
+  x.font = '800 150px ui-monospace,Menlo,monospace';
   x.textBaseline = 'top';
-  x.lineWidth = 2;
-  x.strokeStyle = 'rgba(34,230,255,0.28)';
-  x.strokeText(card.n, 44, 58);
-  x.fillStyle = 'rgba(34,230,255,0.13)';
-  x.fillText(card.n, 44, 58);
+  x.fillStyle = 'rgba(37,215,255,0.07)';
+  x.fillText(node.n, 42, 74);
 
   // 狀態（右上）
   x.textAlign = 'right';
-  x.font = '700 24px ui-monospace,Menlo,monospace';
-  x.shadowColor = neon; x.shadowBlur = 16;
-  x.fillStyle = neon;
-  x.fillText(card.st, W - 52, 56);
-  x.beginPath(); x.arc(W - 52 - x.measureText(card.st).width - 18, 70, 7, 0, Math.PI * 2); x.fill();
-  x.shadowBlur = 0;
-  x.textAlign = 'left';
+  x.font = '700 22px ui-monospace,Menlo,monospace';
+  x.shadowColor = accent; x.shadowBlur = 14; x.fillStyle = accent;
+  x.fillText(node.st, W - 44, 36);
+  x.beginPath(); x.arc(W - 44 - x.measureText(node.st).width - 16, 47, 6, 0, Math.PI * 2); x.fill();
+  x.shadowBlur = 0; x.textAlign = 'left';
 
-  // 分類 tag（霓虹洋紅、monospace）
-  x.font = '600 23px ui-monospace,Menlo,monospace';
-  x.fillStyle = card.priv ? 'rgba(255,47,176,0.95)' : 'rgba(34,230,255,0.9)';
-  x.shadowColor = card.priv ? MAGENTA : CYAN; x.shadowBlur = 12;
-  x.fillText('// ' + card.tag, 46, H - 178);
-  x.shadowBlur = 0;
+  // 底部數據條（裝飾）
+  const bars = 14;
+  for (let i = 0; i < bars; i++) {
+    const hh = 6 + ((i * 37 + (node.n.charCodeAt(1) * 11)) % 26);
+    x.fillStyle = i % 4 === 0 ? 'rgba(255,180,74,0.45)' : 'rgba(37,215,255,0.28)';
+    x.fillRect(420 + i * 20, H - 34 - hh, 10, hh);
+  }
+
+  // 分類
+  x.font = '600 21px ui-monospace,Menlo,monospace';
+  x.fillStyle = 'rgba(37,215,255,0.92)';
+  x.fillText('» ' + node.tag, 42, H - 168);
 
   // 標題
-  x.fillStyle = '#f3f8ff';
-  x.shadowColor = 'rgba(34,230,255,0.55)'; x.shadowBlur = 18;
+  x.fillStyle = '#f0f8ff';
+  x.shadowColor = 'rgba(37,215,255,0.45)'; x.shadowBlur = 16;
   x.font = '700 66px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
-  x.fillText(card.title, 44, H - 140);
+  x.fillText(node.title, 40, H - 132);
   x.shadowBlur = 0;
 
   // 描述
-  x.fillStyle = '#b6c4d4';
-  x.font = '400 29px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
-  x.fillText(card.desc, 46, H - 62);
-
-  // glitch 條
-  for (let i = 0; i < 3; i++) {
-    const yy = 90 + i * 120 + (i * 37) % 60;
-    x.fillStyle = i % 2 ? 'rgba(34,230,255,0.10)' : 'rgba(255,47,176,0.10)';
-    x.fillRect(0, yy, W, 3);
-  }
+  x.fillStyle = '#a8bccf';
+  x.font = '400 27px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
+  x.fillText(node.desc, 42, H - 62);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -272,61 +272,161 @@ function makeCardTexture(card) {
   return tex;
 }
 
-/* ---------- 建卡 ---------- */
-const BOARD = new THREE.Group();
-scene.add(BOARD);
+/* ---------- 控制台面板 ---------- */
+const consoleGroup = new THREE.Group();
+scene.add(consoleGroup);
 
-const CARD_W = 1.62, CARD_H = 1.01, CARD_D = 0.12;
-const geo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_D);
-const sideMat = new THREE.MeshStandardMaterial({ color: 0x1a2740, roughness: 0.38, metalness: 0.65 });
+const PW = 1.60, PH = 1.00, PD = 0.11;
+const pGeo = new THREE.BoxGeometry(PW, PH, PD);
+const frameMat = new THREE.MeshStandardMaterial({ color: 0x16222f, roughness: 0.4, metalness: 0.8 });
 
-const glowCyan = radialTexture('rgba(34,230,255,0.75)', 'rgba(34,230,255,0)');
-const glowMag = radialTexture('rgba(255,47,176,0.75)', 'rgba(255,47,176,0)');
+const glowCyan = radialTexture('rgba(37,215,255,0.65)', 'rgba(37,215,255,0)');
+const glowAmber = radialTexture('rgba(255,180,74,0.65)', 'rgba(255,180,74,0)');
 
-const cards = [];
-CARDS.forEach((card, i) => {
-  const tex = makeCardTexture(card);
-  const front = new THREE.MeshStandardMaterial({
-    map: tex, roughness: 0.7, metalness: 0.05,
-    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.42,
+const panels = [];
+NODES.forEach((node, i) => {
+  const tex = makePanelTexture(node);
+  const face = new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.62, metalness: 0.08,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5,
   });
-  const mesh = new THREE.Mesh(geo, [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
-  mesh.userData = { card, idx: i };
+  const mesh = new THREE.Mesh(pGeo, [frameMat, frameMat, frameMat, frameMat, face, frameMat]);
+  mesh.userData = { node, idx: i };
 
-  // 背後霓虹光斑（additive）
-  const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(CARD_W * 1.9, CARD_H * 1.9),
-    new THREE.MeshBasicMaterial({ map: card.priv ? glowMag : glowCyan, transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })
-  );
-  glow.position.z = -0.22;
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.8, PH * 1.8),
+    new THREE.MeshBasicMaterial({ map: node.locked ? glowAmber : glowCyan, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }));
+  halo.position.z = -0.2;
 
   const g = new THREE.Group();
-  g.add(mesh); g.add(glow);
-  BOARD.add(g);
-  cards.push({ group: g, mesh, glow, card, lift: 0, target: 0 });
+  g.add(mesh); g.add(halo);
+  consoleGroup.add(g);
+  panels.push({ group: g, mesh, halo, node, lift: 0, target: 0 });
 });
 
-/* ---------- 粒子（數據流） ---------- */
-const PCOUNT = 420;
-const pPos = new Float32Array(PCOUNT * 3);
-const pSeed = new Float32Array(PCOUNT);
-for (let i = 0; i < PCOUNT; i++) {
-  pPos[i*3]   = (Math.random() - 0.5) * 16;
-  pPos[i*3+1] = (Math.random() - 0.5) * 9;
-  pPos[i*3+2] = (Math.random() - 0.5) * 14 - 2;
-  pSeed[i] = Math.random() * Math.PI * 2;
-}
-const pGeo = new THREE.BufferGeometry();
-pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
-  color: 0x22e6ff, size: 0.035, transparent: true, opacity: 0.75,
-  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
-}));
-scene.add(particles);
+/* 控制台面板支架（一條條鋼架） */
+const supportMat = new THREE.MeshStandardMaterial({ color: 0x0d161f, roughness: 0.5, metalness: 0.75, emissive: 0x08131c, emissiveIntensity: 0.6 });
+const railTop = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.1, 0.16), supportMat);
+const railBot = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.1, 0.16), supportMat);
+scene.add(railTop, railBot);
 
-/* ---------- 排版 ---------- */
-let cols = 4, rows = 2, dist = 6;
+/* 控制台「檯面」：一排發光按鍵 */
+const KEY_N = 26;
+const keys = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.05, 0.14),
+  new THREE.MeshStandardMaterial({ color: 0x0d1a24, roughness: 0.3, metalness: 0.6, emissive: 0x25d7ff, emissiveIntensity: 0.9 }), KEY_N);
+scene.add(keys);
+const dummy = new THREE.Object3D();
+for (let i = 0; i < KEY_N; i++) {
+  const ang = (i / (KEY_N - 1) - 0.5) * 1.5;
+  const r = 3.0;
+  dummy.position.set(Math.sin(ang) * r, 0, -Math.cos(ang) * r + 0.6);
+  dummy.rotation.set(-0.5, -ang, 0);
+  dummy.updateMatrix();
+  keys.setMatrixAt(i, dummy.matrix);
+}
+keys.instanceMatrix.needsUpdate = true;
+
+/* 主檯面（半圓弧） */
+const deskMat = new THREE.MeshStandardMaterial({ color: 0x0a121a, roughness: 0.42, metalness: 0.7,
+  emissive: 0x08131c, emissiveIntensity: 0.55 });
+const desk = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.05, 0.16, 48, 1, true, -0.85, 1.7), deskMat);
+desk.position.set(0, 0, 0.6);
+desk.rotation.y = Math.PI;
+scene.add(desk);
+
+/* ---------- 艦橋地板格線 ---------- */
+const deckGridMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uColor: { value: new THREE.Color(0x1fa8d8) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    varying vec2 vUv; uniform vec3 uColor;
+    float gl_(float v){ float g = abs(fract(v - 0.5) - 0.5) / fwidth(v); return 1.0 - smoothstep(0.0, 1.5, g); }
+    void main(){
+      vec2 g = vUv * vec2(26.0, 26.0);
+      float l = max(gl_(g.x), gl_(g.y));
+      float fade = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.5, 1.0, vUv.y));
+      float a = l * fade * 0.5;
+      gl_FragColor = vec4(uColor * a, a);
+    }`
+});
+const deckGrid = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), deckGridMat);
+deckGrid.rotation.x = -Math.PI / 2;
+scene.add(deckGrid);
+
+/* ---------- 雷達轉盤 ---------- */
+function radarTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.fillStyle = '#03090f'; x.fillRect(0, 0, S, S);
+  x.strokeStyle = 'rgba(37,215,255,0.55)'; x.lineWidth = 3;
+  for (let r = 60; r < S / 2; r += 60) { x.beginPath(); x.arc(S/2, S/2, r, 0, Math.PI * 2); x.stroke(); }
+  x.strokeStyle = 'rgba(37,215,255,0.3)'; x.lineWidth = 1.5;
+  for (let a = 0; a < 8; a++) {
+    x.beginPath(); x.moveTo(S/2, S/2);
+    x.lineTo(S/2 + Math.cos(a * Math.PI/4) * S/2, S/2 + Math.sin(a * Math.PI/4) * S/2); x.stroke();
+  }
+  // 掃描扇
+  const g = x.createConicGradient ? x.createConicGradient(0, S/2, S/2) : null;
+  if (g) {
+    g.addColorStop(0, 'rgba(77,255,166,0.55)');
+    g.addColorStop(0.12, 'rgba(77,255,166,0.0)');
+    g.addColorStop(1, 'rgba(77,255,166,0.0)');
+    x.fillStyle = g; x.beginPath(); x.arc(S/2, S/2, S/2 - 4, 0, Math.PI * 2); x.fill();
+  }
+  // 點
+  x.fillStyle = 'rgba(77,255,166,0.9)';
+  [[0.3,0.35],[0.62,0.5],[0.45,0.7],[0.72,0.66]].forEach(([u,v]) => {
+    x.beginPath(); x.arc(u * S, v * S, 5, 0, Math.PI * 2); x.fill();
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const radar = new THREE.Mesh(new THREE.CircleGeometry(0.55, 40),
+  new THREE.MeshBasicMaterial({ map: radarTexture(), transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+radar.rotation.x = -Math.PI / 2;
+radar.position.set(0, 0.1, 1.15);
+scene.add(radar);
+
+/* ---------- 艦橋框架（camera 子物件，跟鏡頭） ---------- */
+const strutMat = new THREE.MeshStandardMaterial({ color: 0x0b1118, roughness: 0.45, metalness: 0.9,
+  emissive: 0x061019, emissiveIntensity: 0.7 });
+function strut(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), strutMat);
+  m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+  camera.add(m);
+  return m;
+}
+const FRAME_Z = -0.85;
+const pillarL = strut(0.10, 2.4, 0.12, 0, 0, FRAME_Z);
+const pillarR = strut(0.10, 2.4, 0.12, 0, 0, FRAME_Z);
+const beamTop = strut(2.3, 0.09, 0.12, 0, 0, FRAME_Z);
+const sillBot = strut(2.3, 0.12, 0.16, 0, 0, FRAME_Z);
+const diagL = strut(0.07, 0.9, 0.1, 0, 0, FRAME_Z);
+const diagR = strut(0.07, 0.9, 0.1, 0, 0, FRAME_Z);
+const lampMat = new THREE.MeshBasicMaterial({ color: 0x25d7ff });
+const lamp1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.02), lampMat); camera.add(lamp1);
+const lamp2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.02), lampMat); camera.add(lamp2);
+const lamp3 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0xffb44a })); camera.add(lamp3);
+const ceilLamp = new THREE.Mesh(new THREE.BoxGeometry(1, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0x25d7ff })); camera.add(ceilLamp);
+
+function placeFrame() {
+  const hh = Math.tan(camera.fov * Math.PI / 360) * Math.abs(FRAME_Z);
+  const hw = hh * (innerWidth / innerHeight);
+  pillarL.position.set(-hw * 1.10, 0.05, FRAME_Z); pillarL.rotation.set(0, 0.10, 0.02); pillarL.scale.set(0.75, (hh * 2.4) / 2.4, 1);
+  pillarR.position.set( hw * 1.10, 0.05, FRAME_Z); pillarR.rotation.set(0, -0.10, -0.02); pillarR.scale.set(0.75, (hh * 2.4) / 2.4, 1);
+  beamTop.position.set(0, hh * 1.12, FRAME_Z); beamTop.scale.set((hw * 2.5) / 2.3, 1, 1);
+  sillBot.position.set(0, -hh * 1.08, FRAME_Z); sillBot.scale.set((hw * 2.5) / 2.3, 1, 1);
+  diagL.position.set(-hw * 1.30, hh * 1.15, FRAME_Z - 0.05); diagL.rotation.set(0, 0, 0.7); diagL.scale.set(0.6, 0.5, 1);
+  diagR.position.set( hw * 1.30, hh * 1.15, FRAME_Z - 0.05); diagR.rotation.set(0, 0, -0.7); diagR.scale.set(0.6, 0.5, 1);
+  lamp1.position.set(-hw * 1.02, 0.0, FRAME_Z + 0.06); lamp1.scale.set(0.5, 0.9, 1);
+  lamp2.position.set( hw * 1.02, 0.0, FRAME_Z + 0.06); lamp2.scale.set(0.5, 0.9, 1);
+  lamp3.position.set(0, hh * 1.06, FRAME_Z + 0.06); lamp3.scale.set(0.8, 0.6, 1);
+  ceilLamp.position.set(0, hh * 0.86, FRAME_Z + 0.02); ceilLamp.scale.set(hw * 0.55, 0.6, 1); ceilLamp.material.opacity = 0.85;
+}
+
+/* ---------- 排版：弧形控制台 ---------- */
+let cols = 4, rows = 2, dist = 5;
 
 function layout() {
   const w = innerWidth, h = innerHeight;
@@ -334,69 +434,76 @@ function layout() {
   cols = portrait ? 2 : 4;
   rows = portrait ? 4 : 2;
 
-  const gapX = 0.26, gapY = 0.22;
-  const boardW = cols * CARD_W + (cols - 1) * gapX;
-  const boardH = rows * CARD_H + (rows - 1) * gapY;
+  const gapX = 0.22, gapY = 0.20;
+  const boardW = cols * PW + (cols - 1) * gapX;
+  const boardH = rows * PH + (rows - 1) * gapY;
 
-  cards.forEach((c, i) => {
+  panels.forEach((p, i) => {
     const cx = i % cols, cy = Math.floor(i / cols);
-    const x = (cx - (cols - 1) / 2) * (CARD_W + gapX);
-    const y = ((rows - 1) / 2 - cy) * (CARD_H + gapY);
-    c.group.position.set(x, y, 0);
+    const x = (cx - (cols - 1) / 2) * (PW + gapX);
+    const y = ((rows - 1) / 2 - cy) * (PH + gapY) - 0.05;
 
     const nx = x / (boardW / 2);
-    c.group.rotation.y = -nx * 0.30;
-    const bz = -nx * nx * 0.60;
-    c.group.position.z = bz;
-    c.group.userData.baseZ = bz;
+    // 弧形控制台：左右向後轉、向後退，全部微微後仰面向觀察者
+    p.group.position.set(x, y, -nx * nx * 0.65);
+    p.group.rotation.y = -nx * 0.34;
+    p.group.rotation.x = -0.16;
+    p.group.userData.baseZ = p.group.position.z;
   });
 
+  railTop.position.set(0, boardH / 2 + 0.16, 0);
+  railBot.position.set(0, -boardH / 2 - 0.16, 0);
+
+  // 控制台檯面放喺面板下面
+  const deckY = -(boardH / 2) - 0.55;
+  desk.position.y = deckY;
+  radar.position.y = deckY + 0.12;
+  keys.position.y = deckY + 0.14;
+
+  // 鏡頭：拉後到成塊板入鏡 + 留返艦橋邊
   const fov = camera.fov * Math.PI / 180;
   const fitH = (boardH / 2) / Math.tan(fov / 2);
   const fitW = (boardW / 2) / Math.tan(fov / 2) / (w / h);
-  dist = Math.max(fitH, fitW) * 1.22 + 0.5;
-  scene.fog.near = dist * 0.85;
-  scene.fog.far = dist * 2.5;
+  dist = Math.max(fitH, fitW) * 1.3 + 0.9;
 
   camera.aspect = w / h;
-  camera.position.set(0, 0.36, dist);
+  camera.position.set(0, 0.1, dist);
   camera.updateProjectionMatrix();
 
-  floor.position.y = -(boardH / 2) - 0.5;
-  horizon.position.set(0, -(boardH / 2) + 0.9, -dist * 0.75);
+  deckGrid.position.set(0, deckY - 0.02, 0.5);
+  placeFrame();
   renderer.setSize(w, h, false);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 }
 layout();
 addEventListener('resize', layout);
 
-/* ---------- 互動 ---------- */
+/* ---------- 互動：拖動＝轉頭望四周 ---------- */
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let hovered = null;
 let drag = null;
-const BASE_X = 0.16;
-const boardRot = { x: BASE_X, y: 0 }, targetRot = { x: BASE_X, y: 0 };
+let yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
 
 function pick(ev) {
   ndc.x = (ev.clientX / innerWidth) * 2 - 1;
   ndc.y = -(ev.clientY / innerHeight) * 2 + 1;
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(cards.map(c => c.mesh), false);
+  const hits = ray.intersectObjects(panels.map(p => p.mesh), false);
   if (!hits.length) return null;
-  return cards.find(c => c.mesh === hits[0].object) || null;
+  return panels.find(p => p.mesh === hits[0].object) || null;
 }
 
 addEventListener('pointerdown', (ev) => {
-  drag = { x: ev.clientX, y: ev.clientY, rx: targetRot.x, ry: targetRot.y, moved: 0 };
+  drag = { x: ev.clientX, y: ev.clientY, yaw: tYaw, pitch: tPitch, moved: 0 };
 }, { passive: true });
 
 addEventListener('pointermove', (ev) => {
   if (drag) {
     const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
     drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
-    targetRot.y = Math.max(-0.6, Math.min(0.6, drag.ry + dx * 0.0035));
-    targetRot.x = Math.max(-0.3, Math.min(0.34, drag.rx + dy * 0.0025));
+    tYaw = Math.max(-0.5, Math.min(0.5, drag.yaw - dx * 0.0035));
+    tPitch = Math.max(-0.22, Math.min(0.3, drag.pitch + dy * 0.0022));
     return;
   }
   if (ev.pointerType === 'mouse') hovered = pick(ev);
@@ -407,86 +514,37 @@ addEventListener('pointerup', (ev) => {
   const moved = drag.moved; drag = null;
   if (moved > 12) return;
   const hit = pick(ev);
-  if (hit && hit.card.href) window.location.href = hit.card.href;
+  if (hit && hit.node.href) window.location.href = hit.node.href;
 }, { passive: true });
 addEventListener('pointercancel', () => { drag = null; }, { passive: true });
 
-/* ---------- 自寫 bloom（兩 pass） ---------- */
+/* ---------- 自寫 bloom ---------- */
 const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 rt.texture.colorSpace = THREE.SRGBColorSpace;
-
 const quadScene = new THREE.Scene();
 const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const bloomMat = new THREE.ShaderMaterial({
-  uniforms: { tex: { value: rt.texture }, res: { value: new THREE.Vector2(2, 2) }, strength: { value: 0.85 } },
+  uniforms: { tex: { value: rt.texture }, res: { value: new THREE.Vector2(2, 2) }, strength: { value: 0.8 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     varying vec2 vUv; uniform sampler2D tex; uniform vec2 res; uniform float strength;
     void main(){
       vec3 base = texture2D(tex, vUv).rgb;
       vec3 glow = vec3(0.0);
-      const int N = 8;
-      for (int i = 0; i < N; i++) {
+      for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.7853981;
-        vec2 o = vec2(cos(a), sin(a)) * (5.0 / res);
+        vec2 o = vec2(cos(a), sin(a)) * (6.0 / res);
         vec3 c = texture2D(tex, clamp(vUv + o, 0.001, 0.999)).rgb;
-        glow += max(c - 0.45, 0.0);
+        glow += max(c - 0.42, 0.0);
       }
-      glow /= float(N);
+      glow /= 8.0;
       gl_FragColor = vec4(base + glow * strength, 1.0);
     }`
 });
 quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bloomMat));
 
-/* ---------- 動畫 ---------- */
-const clock3 = new THREE.Clock();
-let raf = 0;
-
-function frame() {
-  const dt = clock3.getDelta();
-  const t = clock3.elapsedTime;
-
-  const swayY = Math.sin(t * 0.33) * 0.09;
-  const swayX = Math.sin(t * 0.45) * 0.03;
-  const tx = drag ? targetRot.x : targetRot.x + swayX;
-  const ty = drag ? targetRot.y : targetRot.y + swayY;
-  boardRot.x += (tx - boardRot.x) * 0.08;
-  boardRot.y += (ty - boardRot.y) * 0.08;
-  BOARD.rotation.x = boardRot.x;
-  BOARD.rotation.y = boardRot.y;
-
-  cards.forEach((c) => {
-    const isHover = hovered === c;
-    c.target = isHover ? 0.34 : 0;
-    c.lift += (c.target - c.lift) * 0.12;
-    c.group.position.z = (c.group.userData.baseZ || 0) + c.lift;
-    const want = isHover ? 1.25 : 0.42;
-    const m = c.mesh.material[4];
-    m.emissiveIntensity += (want - m.emissiveIntensity) * 0.12;
-    c.glow.material.opacity += ((isHover ? 0.95 : 0.55) - c.glow.material.opacity) * 0.1;
-  });
-
-  // 粒子慢慢向上漂
-  const arr = pGeo.attributes.position.array;
-  for (let i = 0; i < PCOUNT; i++) {
-    arr[i*3+1] += dt * (0.05 + (i % 7) * 0.012);
-    arr[i*3] += Math.sin(t * 0.4 + pSeed[i]) * dt * 0.05;
-    if (arr[i*3+1] > 4.6) arr[i*3+1] = -4.6;
-  }
-  pGeo.attributes.position.needsUpdate = true;
-
-  // 兩 pass：先畫入 RT，再加 bloom
-  renderer.setRenderTarget(rt);
-  renderer.clear();
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(null);
-  renderer.render(quadScene, quadCam);
-
-  raf = requestAnimationFrame(frame);
-}
-
 function resizeRT() {
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);      // bloom 用低少少解析度
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
   const w = Math.max(2, Math.floor(innerWidth * dpr));
   const h = Math.max(2, Math.floor(innerHeight * dpr));
   rt.setSize(w, h);
@@ -495,6 +553,47 @@ function resizeRT() {
 resizeRT();
 addEventListener('resize', resizeRT);
 
+/* ---------- 動畫 ---------- */
+const clock3 = new THREE.Clock();
+let raf = 0;
+
+function frame() {
+  const t = clock3.elapsedTime;
+
+  // 轉頭 + 艦橋微微浮動
+  const idleYaw = Math.sin(t * 0.22) * 0.045;
+  const idlePitch = Math.sin(t * 0.31) * 0.02;
+  yaw += ((drag ? tYaw : tYaw + idleYaw) - yaw) * 0.09;
+  pitch += ((drag ? tPitch : tPitch + idlePitch) - pitch) * 0.09;
+  camera.rotation.set(pitch, yaw, Math.sin(t * 0.5) * 0.002);
+  camera.position.y = 0.1 + Math.sin(t * 0.7) * 0.012;
+
+  // 面板浮起 + 發光
+  panels.forEach((p) => {
+    const isHover = hovered === p;
+    p.target = isHover ? 0.22 : 0;
+    p.lift += (p.target - p.lift) * 0.12;
+    p.group.position.z = (p.group.userData.baseZ || 0) + p.lift;
+    const mat = p.mesh.material[4];
+    mat.emissiveIntensity += ((isHover ? 1.15 : 0.5) - mat.emissiveIntensity) * 0.1;
+    p.halo.material.opacity += ((isHover ? 0.85 : 0.5) - p.halo.material.opacity) * 0.1;
+  });
+
+  // 按鍵呼吸 + 雷達自轉
+  keys.material.emissiveIntensity = 0.75 + Math.sin(t * 1.6) * 0.2;
+  radar.rotation.z = -t * 0.9;
+
+  // 星星極慢自轉（窗外）
+  starGeo.rotateY(0.00004);
+
+  renderer.setRenderTarget(rt);
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(quadScene, quadCam);
+
+  raf = requestAnimationFrame(frame);
+}
 raf = requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) cancelAnimationFrame(raf);
