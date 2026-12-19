@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>嘉豐 · 控制台 3D</title>
+<meta name="description" content="嘉豐的作品控制台（WebGL 真 3D 卡片）。">
+<meta name="theme-color" content="#08090c">
+<style>
+  :root{ --fg:#eef3f8; --dim:#7e8a98; --accent:#5ef2c0; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:#08090c}
+  body{
+    color:var(--fg); font:16px/1.4 -apple-system,"PingFang HK","Noto Sans HK","Noto Sans TC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+    touch-action:none; user-select:none;
+  }
+  #scene{position:fixed; inset:0; width:100%; height:100%; display:block}
+  .hud{
+    position:fixed; left:0; right:0; padding:0 16px; display:flex; align-items:center; justify-content:space-between;
+    pointer-events:none; z-index:2;
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
+  }
+  .hud.top{ top:max(12px,env(safe-area-inset-top)); }
+  .hud.bot{ bottom:max(12px,env(safe-area-inset-bottom)); }
+  .hud .who{ color:var(--fg); font-weight:700; font-size:14px; letter-spacing:.02em; text-transform:none }
+  .hud .who i{ font-style:normal; color:var(--dim); font-weight:400; font-size:.8em; letter-spacing:.12em }
+  .hud .meta{ display:flex; gap:8px; align-items:center }
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  #fallback{position:fixed; inset:0; display:none; padding:24px; overflow:auto}
+  #fallback a{display:block; padding:14px 0; border-bottom:1px solid #1c222b; color:var(--fg); text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud top">
+  <div class="who">嘉豐 <i>/ 控制台 3D</i></div>
+  <div class="meta"><span id="clock">--:--</span><span class="dot"></span><span>8 個作品</span></div>
+</div>
+<div class="hud bot">
+  <span>拖動可轉 · 點卡片打開</span>
+  <span>WebGL</span>
+</div>
+
+<div id="fallback"></div>
+
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+const CARDS = [
+  { n:'01', st:'LIVE', tag:'PWA · ANDROID', title:'港式 MBTI', desc:'廣東話 16 型人格測試', href:'https://fung2222.github.io/hk-mbti/' },
+  { n:'02', st:'LIVE', tag:'PWA · 工具', title:'快圖 PDF', desc:'圖則放大閱讀，最高 3000%', href:'https://fung2222.github.io/pdf-zoom/' },
+  { n:'03', st:'LIVE', tag:'網站', title:'Sono', desc:'桌布、工具、小遊戲', href:'https://fung2222.github.io/sono/' },
+  { n:'04', st:'LIVE', tag:'THREE.JS', title:'電玩次元', desc:'賽博龐克 3D 小遊戲大廳', href:'https://fung2222.github.io/cyber-arcade/' },
+  { n:'05', st:'LIVE', tag:'THREE.JS', title:'失控飛碟', desc:'ROGUE UFO，手機試玩', href:'https://fung2222.github.io/neon-swarm/' },
+  { n:'06', st:'LIVE', tag:'資料庫', title:'UAP 資料庫', desc:'政府文件 · 國會紀錄 · 分析', href:'https://fung2222.github.io/uap-investigation/v2/' },
+  { n:'07', st:'LIVE', tag:'系統', title:'Project X', desc:'美股學習、模擬與風控', href:'https://fung2222.github.io/project-x/' },
+  { n:'08', st:'PRIVATE', tag:'私人 · AI', title:'AI 管家', desc:'操控 Jellyfin、搵字幕、排程', href:null, priv:true },
+];
+
+/* ---------- 時鐘 ---------- */
+const clockEl = document.getElementById('clock');
+const tick = () => { const d = new Date();
+  clockEl.textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+tick(); setInterval(tick, 15000);
+
+const canvas = document.getElementById('scene');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+} catch (e) {
+  const fb = document.getElementById('fallback');
+  fb.style.display = 'block';
+  fb.innerHTML = CARDS.map(c => c.href ? `<a href="${c.href}"><b>${c.title}</b><br><span style="color:#7e8a98">${c.desc}</span></a>` : `<div style="padding:14px 0"><b>${c.title}</b><br><span style="color:#7e8a98">${c.desc}</span></div>`).join('');
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080b);
+scene.fog = new THREE.Fog(0x07080b, 9, 20);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 0.35, 6);
+camera.lookAt(0, 0, 0);
+
+/* ---------- 燈光 ---------- */
+scene.add(new THREE.AmbientLight(0x8fb7ff, 0.32));
+const key = new THREE.DirectionalLight(0xffffff, 1.9);
+key.position.set(-2.2, 3.4, 4.5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x5ef2c0, 0.85);
+rim.position.set(3, -1.6, -3.5);
+scene.add(rim);
+
+/* ---------- 地板（透視格線 shader） ---------- */
+const floorMat = new THREE.ShaderMaterial({
+  transparent: true,
+  uniforms: { uColor: { value: new THREE.Color(0x2fe0b0) } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    varying vec2 vUv; uniform vec3 uColor;
+    float line(float v, float w){
+      float g = abs(fract(v - 0.5) - 0.5) / fwidth(v);
+      return 1.0 - smoothstep(0.0, w, g);
+    }
+    void main(){
+      vec2 g = vUv * vec2(14.0, 16.0);
+      float l = max(line(g.x, 1.4), line(g.y, 1.4));
+      float fade = smoothstep(0.0, 0.55, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+      float a = l * fade * 0.55;
+      gl_FragColor = vec4(uColor, a);
+    }`
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2.35;
+scene.add(floor);
+
+/* ---------- 卡面 texture ---------- */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeCardTexture(card) {
+  const W = 720, H = 450;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+
+  const bg = x.createLinearGradient(0, 0, W, H);
+  if (card.priv) { bg.addColorStop(0, '#121a1e'); bg.addColorStop(1, '#090c10'); }
+  else { bg.addColorStop(0, '#131b24'); bg.addColorStop(1, '#0a0e14'); }
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+
+  // 頂邊光
+  const top = x.createLinearGradient(0, 0, W, 0);
+  top.addColorStop(0, 'rgba(255,255,255,0)');
+  top.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+  top.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = top; x.fillRect(0, 0, W, 3);
+
+  // 邊框
+  x.strokeStyle = card.priv ? 'rgba(94,242,192,0.28)' : 'rgba(255,255,255,0.10)';
+  x.lineWidth = 5;
+  roundRect(x, 8, 8, W - 16, H - 16, 34); x.stroke();
+
+  // 大編號水印
+  x.fillStyle = 'rgba(255,255,255,0.075)';
+  x.font = '800 170px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
+  x.textBaseline = 'top';
+  x.fillText(card.n, 42, 40);
+
+  // 狀態
+  const green = !card.priv;
+  x.fillStyle = green ? '#5ef2c0' : '#93a0ae';
+  x.beginPath(); x.arc(W - 132, 68, 8, 0, Math.PI * 2); x.fill();
+  x.font = '600 24px -apple-system,"PingFang HK",system-ui,sans-serif';
+  x.textAlign = 'right';
+  x.fillText(card.st, W - 44, 54);
+  x.textAlign = 'left';
+
+  // 分類 tag
+  x.fillStyle = card.priv ? 'rgba(94,242,192,0.85)' : '#8d97a5';
+  x.font = '500 22px -apple-system,"PingFang HK",system-ui,sans-serif';
+  x.fillText(card.tag, 44, H - 176);
+
+  // 標題
+  x.fillStyle = '#f2f6fa';
+  x.font = '700 68px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
+  x.fillText(card.title, 42, H - 138);
+
+  // 描述
+  x.fillStyle = '#93a0ae';
+  x.font = '400 27px -apple-system,"PingFang HK","Noto Sans HK",system-ui,sans-serif';
+  x.fillText(card.desc, 44, H - 58);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* ---------- 建卡 ---------- */
+const BOARD = new THREE.Group();
+scene.add(BOARD);
+
+const CARD_W = 1.62, CARD_H = 1.01, CARD_D = 0.12;
+const geo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_D);
+const sideMat = new THREE.MeshStandardMaterial({ color: 0x25344a, roughness: 0.42, metalness: 0.55 });
+
+const cards = [];
+CARDS.forEach((card, i) => {
+  const tex = makeCardTexture(card);
+  const front = new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.82, metalness: 0.0,
+    emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28,
+  });
+  const mesh = new THREE.Mesh(geo, [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
+  mesh.userData = { card, idx: i };
+
+  const g = new THREE.Group();      // 用嚟做離起／浮起動畫
+  g.add(mesh);
+  BOARD.add(g);
+  cards.push({ group: g, mesh, card, lift: 0, target: 0 });
+});
+
+/* ---------- 排版（手機 2×4、桌面 4×2） ---------- */
+let cols = 4, rows = 2, dist = 6;
+
+function layout() {
+  const w = innerWidth, h = innerHeight;
+  const portrait = w / h < 1.05;
+  cols = portrait ? 2 : 4;
+  rows = portrait ? 4 : 2;
+
+  const gapX = 0.26, gapY = 0.22;
+  const boardW = cols * CARD_W + (cols - 1) * gapX;
+  const boardH = rows * CARD_H + (rows - 1) * gapY;
+
+  cards.forEach((c, i) => {
+    const cx = i % cols, cy = Math.floor(i / cols);
+    const x = (cx - (cols - 1) / 2) * (CARD_W + gapX);
+    const y = ((rows - 1) / 2 - cy) * (CARD_H + gapY);
+    c.group.position.set(x, y, 0);
+
+    // 弧面：兩邊向後轉
+    const nx = x / (boardW / 2);                 // -1..1
+    c.group.rotation.y = -nx * 0.30;
+    const bz = -nx * nx * 0.60;
+    c.group.position.z = bz;
+    c.group.userData.baseZ = bz;
+  });
+
+  // 鏡頭距離：令成塊板入鏡
+  const fov = camera.fov * Math.PI / 180;
+  const fitH = (boardH / 2) / Math.tan(fov / 2);
+  const fitW = (boardW / 2) / Math.tan(fov / 2) / (w / h);
+  dist = Math.max(fitH, fitW) * 1.22 + 0.5;
+  scene.fog.near = dist * 0.8;
+  scene.fog.far = dist * 2.6;
+  camera.aspect = w / h;
+  camera.position.set(0, 0.34, dist);
+  camera.updateProjectionMatrix();
+
+  floor.position.y = -(boardH / 2) - 0.55;
+  renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+}
+layout();
+addEventListener('resize', layout);
+
+/* ---------- 互動 ---------- */
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let hovered = null;
+
+let drag = null;
+const BASE_X = 0.16;
+const boardRot = { x: BASE_X, y: 0 }, targetRot = { x: BASE_X, y: 0 };
+
+function pick(ev) {
+  ndc.x = (ev.clientX / innerWidth) * 2 - 1;
+  ndc.y = -(ev.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(cards.map(c => c.mesh), false);
+  if (!hits.length) return null;
+  return cards.find(c => c.mesh === hits[0].object) || null;
+}
+
+addEventListener('pointerdown', (ev) => {
+  drag = { x: ev.clientX, y: ev.clientY, rx: targetRot.x, ry: targetRot.y, moved: 0 };
+}, { passive: true });
+
+addEventListener('pointermove', (ev) => {
+  if (drag) {
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    targetRot.y = Math.max(-0.55, Math.min(0.55, drag.ry + dx * 0.0035));
+    targetRot.x = Math.max(-0.28, Math.min(0.28, drag.rx + dy * 0.0025));
+    return;
+  }
+  if (ev.pointerType === 'mouse') {
+    hovered = pick(ev);
+  }
+}, { passive: true });
+
+addEventListener('pointerup', (ev) => {
+  if (!drag) return;
+  const moved = drag.moved; drag = null;
+  if (moved > 12) return;                       // 拖過就唔當點擊
+  const hit = pick(ev);
+  if (hit && hit.card.href) window.location.href = hit.card.href;
+}, { passive: true });
+
+addEventListener('pointercancel', () => { drag = null; }, { passive: true });
+
+/* ---------- 動畫 ---------- */
+const clock3 = new THREE.Clock();
+let raf = 0;
+
+function frame() {
+  const dt = clock3.getDelta();
+  const t = clock3.elapsedTime;
+
+  // 閒置時輕微擺動 + 平滑跟手
+  const swayY = Math.sin(t * 0.33) * 0.09;
+  const swayX = Math.sin(t * 0.45) * 0.03;
+  const tx = drag ? targetRot.x : targetRot.x + swayX;
+  const ty = drag ? targetRot.y : targetRot.y + swayY;
+  boardRot.x += (tx - boardRot.x) * 0.08;
+  boardRot.y += (ty - boardRot.y) * 0.08;
+  BOARD.rotation.x = boardRot.x;
+  BOARD.rotation.y = boardRot.y;
+
+  // 浮起／發光
+  cards.forEach((c) => {
+    const isHover = hovered === c;
+    c.target = isHover ? 0.34 : 0;
+    c.lift += (c.target - c.lift) * 0.12;
+    c.group.position.z = (c.group.userData.baseZ || 0) + c.lift;
+    const want = isHover ? 1.0 : 0.28;
+    const m = c.mesh.material[4];
+    m.emissiveIntensity += (want - m.emissiveIntensity) * 0.12;
+  });
+
+  renderer.render(scene, camera);
+  raf = requestAnimationFrame(frame);
+}
+raf = requestAnimationFrame(frame);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelAnimationFrame(raf);
+  else { clock3.start(); raf = requestAnimationFrame(frame); }
+});
+</script>
+</body>
+</html>

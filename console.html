@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>嘉豐 · 控制台</title>
+<meta name="description" content="嘉豐的作品控制台：一頁睇齊 8 個作品。">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2308090c'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='%235ef2c0' font-family='sans-serif'>嘉</text></svg>">
+<style>
+  :root{
+    --bg:#08090c; --panel:#10141a; --panel2:#0b0e13; --fg:#eef3f8; --dim:#7e8a98;
+    --line:#1c222b; --accent:#5ef2c0;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; overflow:hidden}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%, #0d1218 0%, #08090c 62%);
+    color:var(--fg); font:16px/1.4 -apple-system,"PingFang HK","Noto Sans HK","Noto Sans TC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+    touch-action:none; user-select:none;
+  }
+  a{color:inherit; text-decoration:none}
+
+  .stage{
+    position:fixed; inset:0; perspective:820px; perspective-origin:50% 42%;
+    display:flex; align-items:center; justify-content:center;
+    padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));
+  }
+  .board{
+    width:100%; height:100%; max-width:1180px; display:flex; flex-direction:column; gap:8px;
+    transform-style:preserve-3d;
+    transform:scale(var(--s,.82)) rotateX(var(--rx,12deg)) rotateY(var(--ry,0deg));
+    will-change:transform;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    font-size:clamp(9px,2.4vw,11px); letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
+    transform:translateZ(26px);
+  }
+  .hud .who{color:var(--fg); letter-spacing:.04em; font-weight:700; font-size:clamp(12px,3.4vw,15px); text-transform:none}
+  .hud .who i{font-style:normal; color:var(--dim); font-weight:400; letter-spacing:.12em; font-size:.8em}
+  .hud .meta{display:flex; align-items:center; gap:8px; white-space:nowrap}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+  /* ---------- 3D 卡片格 ---------- */
+  .grid{
+    flex:1; min-height:0; display:grid; gap:clamp(6px,1.6vw,12px);
+    grid-template-columns:repeat(2,1fr); grid-auto-rows:1fr;
+    transform-style:preserve-3d;
+  }
+  @media (min-width:660px){ .grid{grid-template-columns:repeat(4,1fr)} }
+
+  .tile{
+    position:relative; display:flex; flex-direction:column; justify-content:flex-end;
+    padding:clamp(9px,2.4vw,16px); border-radius:clamp(11px,2.6vw,16px);
+    background:linear-gradient(160deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line); overflow:hidden; min-height:0;
+    --ry2:0deg;
+    transform:translateZ(calc(var(--d,1) * 10px)) rotateY(var(--ry2));
+    box-shadow:0 30px 60px -34px #000, 0 0 0 1px #ffffff08 inset, inset 0 1px 0 #ffffff14;
+    transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .tile::after{
+    content:""; position:absolute; inset:0 auto auto 0; width:100%; height:1px;
+    background:linear-gradient(90deg,transparent,#ffffff22,transparent);
+  }
+  .tile .tag{
+    font-size:clamp(8px,2.05vw,10px); letter-spacing:.14em; text-transform:uppercase; color:#8d97a5;
+    display:block; margin-bottom:6px;
+  }
+  .tile h2{margin:0; font-size:clamp(14px,4.3vw,21px); line-height:1.08; letter-spacing:-.02em; font-weight:750}
+  .tile p{margin:5px 0 0; font-size:clamp(9.5px,2.35vw,12px); line-height:1.35; color:#9aa6b4}
+  .tile .num{
+    position:absolute; left:clamp(7px,2vw,13px); top:clamp(2px,1vw,6px);
+    font-size:clamp(26px,8.4vw,46px); line-height:1; font-weight:800; letter-spacing:-.05em;
+    color:#ffffff1f; font-variant-numeric:tabular-nums; pointer-events:none;
+  }
+
+  .tile .st{
+    position:absolute; right:clamp(8px,2.2vw,14px); top:clamp(8px,2.2vw,13px);
+    display:flex; align-items:center; gap:5px;
+    font-size:clamp(7.5px,1.9vw,9.5px); letter-spacing:.16em; color:#5ef2c0cc;
+  }
+  .tile .st::before{content:""; width:4px; height:4px; border-radius:50%; background:currentColor; box-shadow:0 0 7px currentColor}
+  .tile.private .st{color:#86909e}
+  .tile.private{background:linear-gradient(160deg,#12181c,#0a0d11); border-style:dashed}
+  .tile.private .tag{color:var(--accent); opacity:.75}
+  .tile:nth-child(odd){--ry2:3deg}
+  .tile:nth-child(even){--ry2:-3deg}
+  .tile:active{transform:translateZ(calc(var(--d,1) * 10px + 16px)) rotateY(var(--ry2)) scale(.985); border-color:#2b3644}
+  @media (hover:hover){
+    .tile:hover{transform:translateZ(calc(var(--d,1) * 10px + 26px)) rotateY(var(--ry2)); border-color:#2f3c4c;
+      box-shadow:0 26px 60px -30px #000, 0 0 0 1px #5ef2c033, inset 0 1px 0 #ffffff18}
+    .tile:hover h2{color:var(--accent)}
+  }
+
+  /* ---------- 地板格線 ---------- */
+  .floor{
+    position:fixed; left:-20%; right:-20%; bottom:0; height:200%;
+    background:
+      repeating-linear-gradient(90deg,#18b58c99 0 1px, transparent 1px 64px),
+      repeating-linear-gradient(0deg,#18b58c77 0 1px, transparent 1px 64px);
+    transform:perspective(500px) rotateX(78.5deg); transform-origin:50% 100%;
+    -webkit-mask-image:linear-gradient(to top,#000 15%,transparent 85%);
+    mask-image:linear-gradient(to top,#000 15%,transparent 85%);
+    pointer-events:none; z-index:-1;
+  }
+  @media (prefers-reduced-motion:reduce){ .tile{transition:none} }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="board" id="board">
+    <header class="hud">
+      <div class="who">嘉豐 <i>/ 控制台</i></div>
+      <div class="meta"><span>拖動可轉</span><span class="dot"></span><span id="clock">--:--</span></div>
+    </header>
+
+    <div class="grid">
+      <a class="tile" style="--d:1" href="https://fung2222.github.io/hk-mbti/">
+        <span class="num">01</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">PWA · Android</span>
+          <h2>港式 MBTI</h2>
+          <p>廣東話 16 型人格測試</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:2" href="https://fung2222.github.io/pdf-zoom/">
+        <span class="num">02</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">PWA · 工具</span>
+          <h2>快圖 PDF</h2>
+          <p>圖則放大閱讀，最高 3000%</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:3" href="https://fung2222.github.io/sono/">
+        <span class="num">03</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">網站</span>
+          <h2>Sono</h2>
+          <p>桌布、工具、小遊戲</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:4" href="https://fung2222.github.io/cyber-arcade/">
+        <span class="num">04</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">Three.js</span>
+          <h2>電玩次元</h2>
+          <p>賽博龐克 3D 小遊戲大廳</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:5" href="https://fung2222.github.io/neon-swarm/">
+        <span class="num">05</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">Three.js</span>
+          <h2>失控飛碟</h2>
+          <p>ROGUE UFO，手機試玩</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:6" href="https://fung2222.github.io/uap-investigation/v2/">
+        <span class="num">06</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">資料庫</span>
+          <h2>UAP 資料庫</h2>
+          <p>政府文件 · 國會紀錄 · 分析</p>
+        </div>
+      </a>
+
+      <a class="tile" style="--d:7" href="https://fung2222.github.io/project-x/">
+        <span class="num">07</span>
+        <span class="st">LIVE</span>
+        <div>
+          <span class="tag">系統</span>
+          <h2>Project X</h2>
+          <p>美股學習、模擬與風控</p>
+        </div>
+      </a>
+
+      <div class="tile private" style="--d:8">
+        <span class="num">08</span>
+        <span class="st">PRIVATE</span>
+        <div>
+          <span class="tag">私人 · AI</span>
+          <h2>AI 管家</h2>
+          <p>操控 Jellyfin、搵字幕、排程</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="floor" aria-hidden="true"></div>
+
+<script>
+(() => {
+  const board = document.getElementById('board');
+  const clock = document.getElementById('clock');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const tick = () => {
+    const d = new Date();
+    clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
+  tick(); setInterval(tick, 15000);
+
+  const BASE_RX = 12, BASE_RY = 0;
+  let rx = BASE_RX, ry = BASE_RY, tRx = BASE_RX, tRy = BASE_RY;
+
+  let drag = null;
+  document.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, rx: tRx, ry: tRy, moved: 0 };
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    tRy = Math.max(-16, Math.min(16, drag.ry + dx * 0.075));
+    tRx = Math.max(-4, Math.min(20, drag.rx - dy * 0.06));
+  }, { passive: true });
+  const onUp = () => {
+    if (!drag) return;
+    const m = drag.moved; drag = null;
+    if (m < 10) { tRx = BASE_RX; tRy = BASE_RY; }
+  };
+  document.addEventListener('pointerup', onUp, { passive: true });
+  document.addEventListener('pointercancel', onUp, { passive: true });
+
+  let raf = 0, t0 = performance.now();
+  const frame = (now) => {
+    if (!drag && !reduce) {
+      const t = (now - t0) / 1000;
+      tRx = BASE_RX + Math.sin(t * 0.45) * 0.8;
+      tRy = BASE_RY + Math.sin(t * 0.33) * 1.6;
+    }
+    rx += (tRx - rx) * 0.12;
+    ry += (tRy - ry) * 0.12;
+    board.style.setProperty('--rx', rx.toFixed(3) + 'deg');
+    board.style.setProperty('--ry', ry.toFixed(3) + 'deg');
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelAnimationFrame(raf);
+    else { t0 = performance.now(); raf = requestAnimationFrame(frame); }
+  });
+})();
+</script>
+</body>
+</html>
